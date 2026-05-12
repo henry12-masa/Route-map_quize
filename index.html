@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>路線図クイズ200問</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f0f9ff;color:#222}
+header{background:#0284c7;color:white;text-align:center;padding:20px;font-size:32px;font-weight:bold}
+.layout{display:flex;justify-content:center;gap:20px;padding:20px}
+.ad-side{width:160px;min-height:600px;background:white;border-radius:14px;box-shadow:0 4px 12px #0002;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#777}
+.main{width:720px}
+.quiz-box,.bottom-ad,.final{background:white;border-radius:20px;padding:30px;box-shadow:0 8px 20px #0002;text-align:center}
+.bottom-ad{height:120px;margin-top:25px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#777;font-weight:bold}
+.top-info{display:flex;justify-content:space-between;font-size:18px;font-weight:bold}
+.question{font-size:30px;font-weight:bold;margin:30px 0;line-height:1.5}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.choices button{border:none;border-radius:14px;padding:18px;font-size:18px;cursor:pointer;background:#dbeafe;font-weight:bold}
+.choices button:hover{background:#7dd3fc;transform:scale(1.03)}
+.correct{background:#22c55e!important;color:white}
+.wrong{background:#ef4444!important;color:white}
+.result{margin-top:25px;font-size:24px;font-weight:bold;min-height:40px}
+.final{display:none}
+.restart-btn{border:none;background:#0284c7;color:white;padding:16px 30px;border-radius:12px;font-size:20px;cursor:pointer}
+.route-map{background:#f8fafc;border:2px dashed #93c5fd;border-radius:16px;padding:18px;margin:20px 0;font-size:18px;line-height:2}
+.station-dot{display:inline-block;background:#0284c7;color:white;border-radius:999px;padding:6px 12px;margin:4px}
+@media(max-width:1000px){
+.layout{flex-direction:column}
+.ad-side{width:100%;min-height:100px}
+.main{width:100%}
+.choices{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>路線図クイズ200問</header>
+
+<div class="layout">
+  <div class="ad-side">広告エリア</div>
+
+  <div class="main">
+    <div class="quiz-box" id="quizBox">
+      <div class="top-info">
+        <div>問題 <span id="questionNum">1</span>/30</div>
+        <div>スコア: <span id="score">0</span></div>
+      </div>
+
+      <div class="question" id="question"></div>
+      <div id="routeMap" class="route-map"></div>
+      <div class="choices" id="choices"></div>
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="final" id="finalScreen">
+      <h2>クイズ終了！</h2>
+      <div class="score" id="finalScore"></div>
+      <button class="restart-btn" onclick="restartQuiz()">もう一度遊ぶ</button>
+    </div>
+
+    <div class="bottom-ad">広告エリア</div>
+  </div>
+
+  <div class="ad-side">広告エリア</div>
+</div>
+
+<script>
+const routes = [
+{line:"JR山手線",area:"東京都",type:"JR",stations:["東京","有楽町","新橋","浜松町","田町","品川","大崎","五反田","目黒","恵比寿","渋谷","原宿","代々木","新宿","新大久保","高田馬場","池袋","巣鴨","駒込","田端","西日暮里","日暮里","上野","秋葉原","神田"]},
+{line:"JR中央線快速",area:"東京都",type:"JR",stations:["東京","神田","御茶ノ水","四ツ谷","新宿","中野","荻窪","吉祥寺","三鷹","国分寺","立川","八王子","高尾"]},
+{line:"JR総武線",area:"東京・千葉",type:"JR",stations:["三鷹","吉祥寺","中野","新宿","代々木","御茶ノ水","秋葉原","浅草橋","両国","錦糸町","亀戸","市川","船橋","津田沼","千葉"]},
+{line:"JR京浜東北線",area:"埼玉・東京・神奈川",type:"JR",stations:["大宮","浦和","赤羽","田端","上野","秋葉原","東京","新橋","浜松町","品川","川崎","横浜","桜木町","関内","大船"]},
+{line:"JR埼京線",area:"埼玉・東京",type:"JR",stations:["大宮","武蔵浦和","赤羽","十条","板橋","池袋","新宿","渋谷","恵比寿","大崎"]},
+{line:"JR東海道線",area:"東京・神奈川・静岡",type:"JR",stations:["東京","新橋","品川","川崎","横浜","戸塚","大船","藤沢","辻堂","茅ケ崎","平塚","小田原","熱海"]},
+{line:"JR横須賀線",area:"東京・神奈川",type:"JR",stations:["東京","新橋","品川","武蔵小杉","横浜","保土ケ谷","東戸塚","戸塚","大船","鎌倉","逗子","横須賀","久里浜"]},
+{line:"JR京葉線",area:"東京・千葉",type:"JR",stations:["東京","八丁堀","越中島","潮見","新木場","葛西臨海公園","舞浜","新浦安","南船橋","海浜幕張","蘇我"]},
+{line:"東京メトロ銀座線",area:"東京都",type:"地下鉄",stations:["渋谷","表参道","青山一丁目","赤坂見附","銀座","日本橋","三越前","神田","末広町","上野広小路","上野","浅草"]},
+{line:"東京メトロ丸ノ内線",area:"東京都",type:"地下鉄",stations:["荻窪","新高円寺","東高円寺","新中野","中野坂上","西新宿","新宿","新宿三丁目","赤坂見附","国会議事堂前","霞ケ関","銀座","東京","御茶ノ水","後楽園","池袋"]},
+{line:"東京メトロ日比谷線",area:"東京都",type:"地下鉄",stations:["中目黒","恵比寿","広尾","六本木","神谷町","霞ケ関","日比谷","銀座","東銀座","築地","八丁堀","茅場町","人形町","秋葉原","上野","北千住"]},
+{line:"東京メトロ東西線",area:"東京・千葉",type:"地下鉄",stations:["中野","高田馬場","早稲田","神楽坂","飯田橋","九段下","竹橋","大手町","日本橋","茅場町","門前仲町","木場","東陽町","西葛西","浦安","西船橋"]},
+{line:"東京メトロ千代田線",area:"東京・千葉",type:"地下鉄",stations:["代々木上原","代々木公園","明治神宮前","表参道","乃木坂","赤坂","国会議事堂前","霞ケ関","日比谷","大手町","新御茶ノ水","湯島","根津","千駄木","西日暮里","北千住"]},
+{line:"東京メトロ有楽町線",area:"東京・埼玉",type:"地下鉄",stations:["和光市","地下鉄成増","平和台","小竹向原","千川","要町","池袋","東池袋","飯田橋","市ケ谷","永田町","有楽町","銀座一丁目","月島","豊洲","新木場"]},
+{line:"東京メトロ半蔵門線",area:"東京・神奈川",type:"地下鉄",stations:["渋谷","表参道","青山一丁目","永田町","半蔵門","九段下","神保町","大手町","三越前","水天宮前","清澄白河","住吉","錦糸町","押上"]},
+{line:"東京メトロ南北線",area:"東京・埼玉",type:"地下鉄",stations:["目黒","白金台","白金高輪","麻布十番","六本木一丁目","溜池山王","永田町","四ツ谷","市ケ谷","飯田橋","後楽園","東大前","駒込","王子","赤羽岩淵"]},
+{line:"都営大江戸線",area:"東京都",type:"地下鉄",stations:["都庁前","新宿","代々木","六本木","麻布十番","赤羽橋","大門","汐留","築地市場","勝どき","月島","門前仲町","清澄白河","両国","上野御徒町","飯田橋","春日","練馬","光が丘"]},
+{line:"都営浅草線",area:"東京・神奈川",type:"地下鉄",stations:["西馬込","馬込","中延","五反田","高輪台","泉岳寺","三田","大門","新橋","東銀座","日本橋","人形町","浅草橋","浅草","押上"]},
+{line:"都営新宿線",area:"東京・千葉",type:"地下鉄",stations:["新宿","新宿三丁目","曙橋","市ケ谷","九段下","神保町","小川町","岩本町","馬喰横山","森下","菊川","住吉","西大島","船堀","本八幡"]},
+{line:"都営三田線",area:"東京都",type:"地下鉄",stations:["目黒","白金台","白金高輪","三田","芝公園","御成門","内幸町","日比谷","大手町","神保町","水道橋","春日","巣鴨","西巣鴨","板橋区役所前","高島平"]},
+
+{line:"東急田園都市線",area:"東京・神奈川",type:"私鉄",stations:["渋谷","池尻大橋","三軒茶屋","駒沢大学","桜新町","用賀","二子玉川","溝の口","鷺沼","たまプラーザ","あざみ野","青葉台","長津田","中央林間"]},
+{line:"東急東横線",area:"東京・神奈川",type:"私鉄",stations:["渋谷","代官山","中目黒","祐天寺","学芸大学","都立大学","自由が丘","田園調布","武蔵小杉","日吉","綱島","菊名","横浜"]},
+{line:"東急目黒線",area:"東京・神奈川",type:"私鉄",stations:["目黒","不動前","武蔵小山","西小山","洗足","大岡山","奥沢","田園調布","多摩川","武蔵小杉","日吉"]},
+{line:"東急大井町線",area:"東京・神奈川",type:"私鉄",stations:["大井町","下神明","戸越公園","中延","荏原町","旗の台","北千束","大岡山","緑が丘","自由が丘","等々力","二子玉川","溝の口"]},
+{line:"小田急小田原線",area:"東京・神奈川",type:"私鉄",stations:["新宿","南新宿","代々木上原","下北沢","経堂","成城学園前","登戸","新百合ヶ丘","町田","相模大野","海老名","本厚木","小田原"]},
+{line:"京王線",area:"東京",type:"私鉄",stations:["新宿","笹塚","明大前","下高井戸","桜上水","千歳烏山","調布","府中","分倍河原","聖蹟桜ヶ丘","高幡不動","京王八王子"]},
+{line:"京王井の頭線",area:"東京都",type:"私鉄",stations:["渋谷","神泉","駒場東大前","池ノ上","下北沢","新代田","東松原","明大前","永福町","西永福","浜田山","高井戸","久我山","吉祥寺"]},
+{line:"西武池袋線",area:"東京・埼玉",type:"私鉄",stations:["池袋","椎名町","東長崎","江古田","練馬","石神井公園","大泉学園","保谷","ひばりヶ丘","所沢","小手指","飯能"]},
+{line:"西武新宿線",area:"東京・埼玉",type:"私鉄",stations:["西武新宿","高田馬場","下落合","中井","新井薬師前","沼袋","野方","鷺ノ宮","上石神井","田無","花小金井","所沢","本川越"]},
+{line:"東武東上線",area:"東京・埼玉",type:"私鉄",stations:["池袋","北池袋","下板橋","大山","成増","和光市","朝霞台","志木","ふじみ野","川越","坂戸","東松山","森林公園"]},
+{line:"東武スカイツリーライン",area:"東京・埼玉",type:"私鉄",stations:["浅草","とうきょうスカイツリー","曳舟","北千住","西新井","草加","新越谷","越谷","春日部","東武動物公園"]},
+{line:"京急本線",area:"東京・神奈川",type:"私鉄",stations:["泉岳寺","品川","青物横丁","平和島","京急蒲田","京急川崎","横浜","上大岡","金沢文庫","横須賀中央","浦賀"]},
+{line:"京成線",area:"東京・千葉",type:"私鉄",stations:["京成上野","日暮里","千住大橋","青砥","京成高砂","京成小岩","市川真間","京成船橋","京成津田沼","京成成田","成田空港"]},
+{line:"相鉄本線",area:"神奈川県",type:"私鉄",stations:["横浜","平沼橋","西横浜","天王町","星川","和田町","上星川","西谷","鶴ヶ峰","二俣川","大和","海老名"]},
+
+{line:"大阪メトロ御堂筋線",area:"大阪府",type:"地下鉄",stations:["江坂","新大阪","西中島南方","中津","梅田","淀屋橋","本町","心斎橋","なんば","大国町","動物園前","天王寺","長居","なかもず"]},
+{line:"大阪メトロ谷町線",area:"大阪府",type:"地下鉄",stations:["大日","守口","天神橋筋六丁目","東梅田","南森町","天満橋","谷町四丁目","谷町六丁目","谷町九丁目","天王寺","阿倍野","平野","八尾南"]},
+{line:"大阪環状線",area:"大阪府",type:"JR",stations:["大阪","福島","西九条","弁天町","大正","新今宮","天王寺","鶴橋","京橋","桜ノ宮","天満"]},
+{line:"阪急京都線",area:"大阪・京都",type:"私鉄",stations:["大阪梅田","十三","淡路","茨木市","高槻市","長岡天神","桂","烏丸","京都河原町"]},
+{line:"阪急神戸線",area:"大阪・兵庫",type:"私鉄",stations:["大阪梅田","十三","西宮北口","夙川","岡本","六甲","神戸三宮"]},
+{line:"阪神本線",area:"大阪・兵庫",type:"私鉄",stations:["大阪梅田","福島","尼崎","甲子園","西宮","芦屋","御影","神戸三宮","元町"]},
+{line:"近鉄奈良線",area:"大阪・奈良",type:"私鉄",stations:["大阪難波","近鉄日本橋","大阪上本町","鶴橋","布施","生駒","学園前","大和西大寺","近鉄奈良"]},
+{line:"南海本線",area:"大阪・和歌山",type:"私鉄",stations:["難波","新今宮","天下茶屋","堺","岸和田","泉佐野","和歌山市"]},
+{line:"京都市営地下鉄烏丸線",area:"京都府",type:"地下鉄",stations:["国際会館","北大路","今出川","丸太町","烏丸御池","四条","京都","九条","竹田"]},
+{line:"神戸市営地下鉄西神・山手線",area:"兵庫県",type:"地下鉄",stations:["新神戸","三宮","県庁前","大倉山","湊川公園","長田","板宿","名谷","西神中央"]},
+
+{line:"名古屋市営地下鉄東山線",area:"愛知県",type:"地下鉄",stations:["高畑","八田","岩塚","中村公園","名古屋","伏見","栄","千種","今池","本山","藤が丘"]},
+{line:"名古屋市営地下鉄名城線",area:"愛知県",type:"地下鉄",stations:["金山","東別院","上前津","矢場町","栄","久屋大通","市役所","名城公園","大曽根","本山","八事","新瑞橋"]},
+{line:"名鉄名古屋本線",area:"愛知・岐阜",type:"私鉄",stations:["名鉄岐阜","笠松","一宮","国府宮","名鉄名古屋","金山","神宮前","知立","東岡崎","豊橋"]},
+{line:"近鉄名古屋線",area:"愛知・三重",type:"私鉄",stations:["近鉄名古屋","近鉄蟹江","桑名","近鉄四日市","白子","津","伊勢中川"]},
+
+{line:"福岡市地下鉄空港線",area:"福岡県",type:"地下鉄",stations:["姪浜","室見","藤崎","西新","唐人町","大濠公園","赤坂","天神","中洲川端","祇園","博多","東比恵","福岡空港"]},
+{line:"福岡市地下鉄七隈線",area:"福岡県",type:"地下鉄",stations:["橋本","次郎丸","賀茂","野芥","七隈","福大前","薬院大通","薬院","渡辺通","天神南","櫛田神社前","博多"]},
+{line:"西鉄天神大牟田線",area:"福岡県",type:"私鉄",stations:["西鉄福岡","薬院","大橋","春日原","二日市","筑紫","久留米","柳川","大牟田"]},
+{line:"札幌市営地下鉄南北線",area:"北海道",type:"地下鉄",stations:["麻生","北24条","さっぽろ","大通","すすきの","中島公園","平岸","真駒内"]},
+{line:"札幌市営地下鉄東西線",area:"北海道",type:"地下鉄",stations:["宮の沢","琴似","西18丁目","大通","バスセンター前","白石","新さっぽろ"]},
+{line:"仙台市地下鉄南北線",area:"宮城県",type:"地下鉄",stations:["泉中央","八乙女","北仙台","勾当台公園","仙台","五橋","長町","富沢"]},
+{line:"横浜市営地下鉄ブルーライン",area:"神奈川県",type:"地下鉄",stations:["あざみ野","センター北","新横浜","横浜","桜木町","関内","上大岡","戸塚","湘南台"]},
+{line:"ゆいレール",area:"沖縄県",type:"モノレール",stations:["那覇空港","赤嶺","小禄","奥武山公園","県庁前","美栄橋","牧志","安里","おもろまち","首里","てだこ浦西"]}
+];
+
+function shuffle(array){
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function makeChoices(correct,pool){
+  const wrongs = shuffle(pool.filter(x => x !== correct)).slice(0,3);
+  return shuffle([correct,...wrongs]);
+}
+
+const lineNames = routes.map(x=>x.line);
+const areas = [...new Set(routes.map(x=>x.area))];
+const types = [...new Set(routes.map(x=>x.type))];
+const allStations = [...new Set(routes.flatMap(x=>x.stations))];
+
+let quizData = [];
+
+routes.forEach(route=>{
+  quizData.push({
+    q:`この路線図は何線？`,
+    map:route.stations.slice(0,6),
+    a:route.line,
+    c:makeChoices(route.line,lineNames)
+  });
+
+  quizData.push({
+    q:`${route.line}が主に走るエリアは？`,
+    map:route.stations.slice(0,5),
+    a:route.area,
+    c:makeChoices(route.area,areas)
+  });
+
+  quizData.push({
+    q:`${route.line}の種別は？`,
+    map:route.stations.slice(0,5),
+    a:route.type,
+    c:makeChoices(route.type,types)
+  });
+
+  quizData.push({
+    q:`${route.line}に含まれる駅はどれ？`,
+    map:route.stations.slice(0,5),
+    a:route.stations[Math.floor(route.stations.length / 2)],
+    c:makeChoices(route.stations[Math.floor(route.stations.length / 2)],allStations)
+  });
+
+  quizData.push({
+    q:`次の駅並びに続く可能性が高い駅は？`,
+    map:route.stations.slice(0,4),
+    a:route.stations[4],
+    c:makeChoices(route.stations[4],allStations)
+  });
+});
+
+quizData = quizData.slice(0,200);
+
+let currentQuestion = 0;
+let score = 0;
+const totalQuestions = 30;
+let shuffledQuiz = [];
+
+function startQuiz(){
+  shuffledQuiz = shuffle([...quizData]).slice(0,totalQuestions);
+  currentQuestion = 0;
+  score = 0;
+  document.getElementById("score").textContent = score;
+  showQuestion();
+}
+
+function showRouteMap(stations){
+  const routeMap = document.getElementById("routeMap");
+  routeMap.innerHTML = stations.map(s=>`<span class="station-dot">${s}</span>`).join(" → ");
+}
+
+function showQuestion(){
+  const q = shuffledQuiz[currentQuestion];
+
+  document.getElementById("questionNum").textContent = currentQuestion + 1;
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("result").textContent = "";
+
+  showRouteMap(q.map);
+
+  const choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  shuffle([...q.c]).forEach(choice=>{
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => checkAnswer(btn,choice,q.a);
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(button,selected,correct){
+  const buttons = document.querySelectorAll(".choices button");
+
+  buttons.forEach(btn=>{
+    btn.disabled = true;
+    if(btn.textContent === correct){
+      btn.classList.add("correct");
+    }
+  });
+
+  if(selected === correct){
+    score++;
+    document.getElementById("score").textContent = score;
+    document.getElementById("result").textContent = "正解！";
+    button.classList.add("correct");
+  }else{
+    document.getElementById("result").textContent = "不正解！ 正解は " + correct;
+    button.classList.add("wrong");
+  }
+
+  setTimeout(()=>{
+    currentQuestion++;
+
+    if(currentQuestion < totalQuestions){
+      showQuestion();
+    }else{
+      showFinal();
+    }
+  },1200);
+}
+
+function showFinal(){
+  document.getElementById("quizBox").style.display = "none";
+  document.getElementById("finalScreen").style.display = "block";
+  document.getElementById("finalScore").textContent =
+    totalQuestions + "問中 " + score + "問正解！";
+}
+
+function restartQuiz(){
+  document.getElementById("quizBox").style.display = "block";
+  document.getElementById("finalScreen").style.display = "none";
+  startQuiz();
+}
+
+console.log("総問題数:", quizData.length);
+
+startQuiz();
+</script>
+
+</body>
+</html>
